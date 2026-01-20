@@ -1,0 +1,73 @@
+version: "3.9"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: flowmanage_app
+    volumes:
+      - ./src:/var/www
+    networks:
+      - flowmanage
+    depends_on:
+      - mysql
+      - redis
+
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: flowmanage_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src:/var/www
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - flowmanage
+
+  mysql:
+    image: mysql:8.0
+    container_name: flowmanage_mysql
+    restart: always
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_DATABASE: flowmanage
+      MYSQL_USER: flowuser
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/my.cnf
+    networks:
+      - flowmanage
+
+  redis:
+    image: redis:7
+    container_name: flowmanage_redis
+    ports:
+      - "6380:6379"
+    networks:
+      - flowmanage
+
+  queue:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: flowmanage_queue
+    command: php artisan queue:work --sleep=3 --tries=3
+    volumes:
+      - ./src:/var/www
+    depends_on:
+      - app
+      - redis
+    networks:
+      - flowmanage
+
+networks:
+  flowmanage:
+
+volumes:
+  mysql_data:
