@@ -29,5 +29,5 @@ jobs:
       - name: Build and push Docker image
         run: |
           IMAGE_URI=768866522508.dkr.ecr.ca-central-1.amazonaws.com/flowmanage-app
-          docker build -t $IMAGE_URI:${{ github.sha }} -f docker/Dockerfile .
+          docker build -t $IMAGE_URI:${{ github.sha }} -f docker/php/Dockerfile .
           docker push $IMAGE_URI:${{ github.sha }}
